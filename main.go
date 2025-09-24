@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	dsn := "root:admin@tcp(127.0.0.1:3308)/testing_db"
+	dsn := "root:admin@tcp(127.0.0.1:3306)/new_to_import_tt4t"
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
 		log.Fatal("❌ Failed to open DB:", err)
@@ -22,8 +22,7 @@ func main() {
 	log.Println("✅ Successfully connected to the remote MySQL database!")
 
 	excelPath := filepath.Join(
-		"/home", "harshvardhan", "Documents", "imports", "Import", "Import", "CCLHOL Tool images.xlsx",
+		"/home", "harshvardhan", "Documents", "CCLHOL", "CCLHOL", "CCLHOL ToolIMages.csv",
 	)
-
-	ReadExcelData(db, excelPath)
+	ReadCSVData(db, excelPath)
 }
