@@ -33,7 +33,7 @@ type Sheet struct {
 
 type VersionData struct {
 	Tool         string
-	version      string
+	Version      string
 	CreationDate string
 }
 
@@ -57,26 +57,17 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 		}
 		rowNumber++
 
-		data := Sheet{
-			Sheet: safeGet(row, 1),
-			Tool:  safeGet(row, 2),
-			Color: safeGet(row, 3),
+		data := VersionData{
+			Version:      safeGet(row, 3),
+			Tool:         safeGet(row, 1),
+			CreationDate: safeGet(row, 4),
 		}
-
-		sheetID, err := createSheet(db, data.Sheet, 1)
-		if err != nil {
-			fmt.Println(err)
-			continue
-		}
-
 		toolID, err := getToolImageId(db, data.Tool)
 		if err != nil {
 			fmt.Println(err)
 			continue
 		}
-
-		err = createToolAssignLog(db, sheetID, toolID, data.Color, 1)
-
+		err = createToolVersion(db, data, 1, toolID)
 		if err != nil {
 			fmt.Println(err)
 		}
