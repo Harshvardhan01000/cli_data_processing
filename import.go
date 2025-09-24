@@ -26,9 +26,15 @@ type RowData struct {
 }
 
 type Sheet struct {
-	sheet string
-	tool  string
-	color string
+	Sheet string
+	Tool  string
+	Color string
+}
+
+type VersionData struct {
+	Tool         string
+	version      string
+	CreationDate string
 }
 
 func ReadCSVData(db *sql.DB, filePath string) error {
@@ -51,57 +57,28 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 		}
 		rowNumber++
 
-		data := RowData{
-			Tool:                     safeGet(row, 1),
-			CreationDate:             safeGet(row, 3),
-			Material:                 safeGet(row, 6),
-			PrintingMethod:           safeGet(row, 8),
-			ToolImageRIPSetName:      safeGet(row, 9),
-			ToolImageRIPMirrored:     safeGet(row, 10),
-			ToolImageRIPInvert:       safeGet(row, 11),
-			ToolImageRIPOutputFormat: safeGet(row, 12),
-			ToolImageRIPResolution:   safeGet(row, 13),
-			ToolImageRIPPlateDGC:     safeGet(row, 21),
-			ToolImageRIPPressDGC:     safeGet(row, 22),
+		data := Sheet{
+			Sheet: safeGet(row, 1),
+			Tool:  safeGet(row, 2),
+			Color: safeGet(row, 3),
 		}
 
-		fmt.Printf("%+v\n", data)
-		_, err = updateToolImage(db, data)
+		sheetID, err := createSheet(db, data.Sheet, 1)
 		if err != nil {
 			fmt.Println(err)
-		} else {
-			fmt.Println("updated toolimage:", data.Tool)
-		}
-		continue
-
-		printingID, err := GetOrCreatePrintingMethod(db, data.PrintingMethod)
-		if err != nil {
-			fmt.Printf("Failed to get/create printing method for %v: %v\n", data.Tool, err)
 			continue
 		}
 
-		sizeID, err := insertClientSize(
-			db,
-			1,
-			printingID,
-			data.SizeXMM,
-			data.SizeYMM,
-			data.SizeXInch,
-			data.SizeYInch,
-		)
+		toolID, err := getToolImageId(db, data.Tool)
 		if err != nil {
-			fmt.Printf("Failed to insert client size for %v: %v\n", data.Tool, err)
+			fmt.Println(err)
 			continue
 		}
 
-		materialID, err := GetOrCreateMaterial(db, printingID, data.Material)
-
-		id, err := insertToolImage(db, data, printingID, materialID, int(sizeID))
+		err = createToolAssignLog(db, sheetID, toolID, data.Color, 1)
 
 		if err != nil {
 			fmt.Println(err)
-		} else {
-			fmt.Println("toolimage id is inserted", id)
 		}
 
 		fmt.Println("Scan completed for row:", rowNumber)
