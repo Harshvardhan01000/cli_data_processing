@@ -58,47 +58,41 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 	return res.LastInsertId()
 }
 
-//func updateToolImage(
-//	db *sql.DB,
-//	row RowData,
-//	printingID,  sizeID int,
-//) (int64, error) {
-//
-//	query := `
-//		UPDATE toolimages
-//		SET
-//			toolimage_size = ?,
-//			toolimage_printingmethod = ?,
-//			toolimage_RIPSet_Name = ?,
-//			toolimage_RIP_Mirrored = ?,
-//			toolimage_RIP_Invert = ?,
-//			toolimage_RIP_OutputFormat = ?,
-//			toolimage_RIP_Resolution = ?,
-//			toolimage_RIP_PlateDGC = ?,
-//			toolimage_RIP_PressDGC = ?
-//		WHERE toolimage_id = ?
-//	`
-//
-//
-//res, err := db.Exec(
-//	query,
-//	sizeID,
-//	printingID,
-//	row.toolimage_RIPSet_Name,
-//	row.toolimage_RIP_Mirrored,
-//	row.toolimage_RIP_Invert,
-//	row.toolimage_RIP_OutputFormat,
-//	row.toolimage_RIP_Resolution,
-//	row.toolimage_RIP_PlateDGC,
-//	row.toolimage_RIP_PressDGC,
-//	row.Tool, // match WHERE toolimage_id = Tool
-//)
-//	if err != nil {
-//		return 0, fmt.Errorf("update failed: %v", err)
-//	}
-//
-//	return res.RowsAffected()
-//}
+func updateToolImage(
+	db *sql.DB,
+	row RowData,
+) (int64, error) {
+
+	query := `
+		UPDATE toolimages
+		SET
+			toolimage_RIPSet_Name = ?,
+			toolimage_RIP_Mirrored = ?,
+			toolimage_RIP_Invert = ?,
+			toolimage_RIP_OutputFormat = ?,
+			toolimage_RIP_Resolution = ?,
+			toolimage_RIP_PlateDGC = ?,
+			toolimage_RIP_PressDGC = ?
+		WHERE toolimage_id = ?
+	`
+
+	res, err := db.Exec(
+		query,
+		row.ToolImageRIPSetName,
+		row.ToolImageRIPMirrored,
+		row.ToolImageRIPInvert,
+		row.ToolImageRIPOutputFormat,
+		row.ToolImageRIPResolution,
+		row.ToolImageRIPPlateDGC,
+		row.ToolImageRIPPressDGC,
+		row.Tool,
+	)
+	if err != nil {
+		return 0, fmt.Errorf("update failed: %v", err)
+	}
+
+	return res.RowsAffected()
+}
 
 func toolimageLog(db *sql.DB, row RowData) error {
 	parsedDate, err := parseDatetime(row.CreationDate)
@@ -131,4 +125,19 @@ VALUES (?, 'Tool Created', 'info', ?, 1, 'Tool is created')
 		return fmt.Errorf("failed to insert into toolimage_actions: %w", err)
 	}
 	return nil
+}
+
+func getToolImageId(db *sql.DB, tool string) (int64, error) {
+
+	var toolImageID int64
+
+	err := db.QueryRow(`SELECT id FROM toolimages WHERE toolimage_id = ?`, tool).Scan(&toolImageID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return 0, fmt.Errorf("no toolimage found with toolimage_id %v", tool)
+		}
+		return 0, fmt.Errorf("failed to query toolimage_id: %w", err)
+	}
+
+	return toolImageID, nil
 }

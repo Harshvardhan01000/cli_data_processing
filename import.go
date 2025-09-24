@@ -25,6 +25,12 @@ type RowData struct {
 	SizeXInch                string
 }
 
+type Sheet struct {
+	sheet string
+	tool  string
+	color string
+}
+
 func ReadCSVData(db *sql.DB, filePath string) error {
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -51,24 +57,20 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 			Material:                 safeGet(row, 6),
 			PrintingMethod:           safeGet(row, 8),
 			ToolImageRIPSetName:      safeGet(row, 9),
-			ToolImageRIPMirrored:     "",
-			ToolImageRIPInvert:       "",
-			ToolImageRIPOutputFormat: "",
-			ToolImageRIPResolution:   "",
-			ToolImageRIPPlateDGC:     "",
-			ToolImageRIPPressDGC:     "",
-			SizeYMM:                  safeGet(row, 14),
-			SizeXMM:                  safeGet(row, 15),
-			SizeYInch:                safeGet(row, 16),
-			SizeXInch:                safeGet(row, 17),
+			ToolImageRIPMirrored:     safeGet(row, 10),
+			ToolImageRIPInvert:       safeGet(row, 11),
+			ToolImageRIPOutputFormat: safeGet(row, 12),
+			ToolImageRIPResolution:   safeGet(row, 13),
+			ToolImageRIPPlateDGC:     safeGet(row, 21),
+			ToolImageRIPPressDGC:     safeGet(row, 22),
 		}
 
 		fmt.Printf("%+v\n", data)
-		err = toolimageLog(db, data)
+		_, err = updateToolImage(db, data)
 		if err != nil {
 			fmt.Println(err)
 		} else {
-			fmt.Println("log inserted of toolimage:", data.Tool)
+			fmt.Println("updated toolimage:", data.Tool)
 		}
 		continue
 
