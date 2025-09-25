@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 )
 
 type RowData struct {
@@ -69,35 +70,28 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 		}
 		rowNumber++
 
-		productionOrderID := safeGet(row, 0)
-		creationDateStr := safeGet(row, 3)
-		statusRaw := safeGet(row, 4)
-		operatorName := safeGet(row, 5)
-		pressDateStr := safeGet(row, 8)
-		toolReadyDateStr := safeGet(row, 9)
-		pressName := safeGet(row, 11)
-		sheetName := safeGet(row, 12)
+		externalProductionOrderID := safeGet(row, 0)
+		externalToolImageID := safeGet(row, 7)
+		sheetPositionStr := safeGet(row, 8)
+		colorName := safeGet(row, 9)
+		sheetPosition, err := strconv.Atoi(sheetPositionStr)
 
-		sheetID, err := getSheetID(db, sheetName)
 		if err != nil {
-			log.Printf("❌ Row %d finding sheet failed (ToolID %s): %v\n", rowNumber, productionOrderID, err)
+			fmt.Println("invalid number:", sheetPositionStr, err)
 		}
 
-		err = insertProductionOrder(
+		insertProductionOrderToolImage(
 			db,
-			productionOrderID,
-			creationDateStr,
-			statusRaw,
-			operatorName,
-			pressDateStr,
-			toolReadyDateStr,
-			pressName,
-			sheetID,
+			externalProductionOrderID,
+			externalToolImageID,
+			sheetPosition,
+			colorName,
 		)
+
 		if err != nil {
-			log.Printf("❌ Row %d insert failed (ToolID %s): %v\n", rowNumber, productionOrderID, err)
+			log.Printf("❌ Row %d insert failed (ToolID %s): %v\n", rowNumber, externalProductionOrderID, err)
 		} else {
-			log.Printf("✅ Row %d inserted: ToolID %s\n", rowNumber, productionOrderID)
+			log.Printf("✅ Row %d inserted: ToolID %s\n", rowNumber, externalProductionOrderID)
 		}
 		fmt.Println("Scan completed for row:", rowNumber)
 	}
