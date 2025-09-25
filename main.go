@@ -22,7 +22,7 @@ func main() {
 	log.Println("✅ Successfully connected to the remote MySQL database!")
 
 	excelPath := filepath.Join(
-		"/home", "harshvardhan", "Documents", "CCLHOL", "CCLHOL", "CCLHOL Sheets.csv",
+		"/home", "harshvardhan", "Documents", "CCLHOL", "CCLHOL", "CCLHOL ToolVersionsHistory.csv",
 	)
 	ReadCSVData(db, excelPath)
 }

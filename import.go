@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/csv"
 	"fmt"
+	"log"
 	"os"
 )
 
@@ -37,6 +38,17 @@ type VersionData struct {
 	CreationDate string
 }
 
+type ToolStatusRow struct {
+	ToolID       string
+	Status2      string
+	CreationDate string
+	Status1      string
+	S1           string
+	S2           string
+	S3           string
+	S4           string
+}
+
 func ReadCSVData(db *sql.DB, filePath string) error {
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -57,21 +69,23 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 		}
 		rowNumber++
 
-		data := VersionData{
-			Version:      safeGet(row, 3),
-			Tool:         safeGet(row, 1),
-			CreationDate: safeGet(row, 4),
-		}
-		toolID, err := getToolImageId(db, data.Tool)
-		if err != nil {
-			fmt.Println(err)
-			continue
-		}
-		err = createToolVersion(db, data, 1, toolID)
-		if err != nil {
-			fmt.Println(err)
+		data := ToolStatusRow{
+			ToolID:       safeGet(row, 2),  // Tool column (100090, 100091, etc.)
+			Status2:      safeGet(row, 4),  // STA_CHECKED_IN
+			CreationDate: safeGet(row, 5),  // Date column
+			Status1:      safeGet(row, 14), // Ready for production
+			S1:           safeGet(row, 15), // N
+			S2:           safeGet(row, 22), // V
+			S3:           safeGet(row, 23), // W
+			S4:           safeGet(row, 24),
 		}
 
+		err = InsertToolHistoryRecord(db, data.ToolID, data.Status1, data.Status2, data.CreationDate, data.S1, data.S2, data.S3, data.S4)
+		if err != nil {
+			log.Printf("❌ Row %d insert failed (ToolID %s): %v\n", rowNumber, data.ToolID, err)
+		} else {
+			log.Printf("✅ Row %d inserted: ToolID %s\n", rowNumber, data.ToolID)
+		}
 		fmt.Println("Scan completed for row:", rowNumber)
 	}
 
