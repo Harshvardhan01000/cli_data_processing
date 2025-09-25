@@ -85,3 +85,29 @@ func createToolAssignLog(db *sql.DB, sheetID, toolID int64, color string, operat
 
 	return nil
 }
+
+func getSheetID(db *sql.DB, sheetName string) (int64, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return 0, fmt.Errorf("failed to start transaction: %w", err)
+	}
+
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		} else {
+			tx.Commit()
+		}
+	}()
+
+	var sheetID int64
+	err = tx.QueryRow(`
+		SELECT id 
+		FROM sheets 
+		WHERE sheet_name = ?`, sheetName).Scan(&sheetID)
+	if err != nil {
+		return 0, fmt.Errorf("failed to find a sheet: %w", err)
+	}
+
+	return sheetID, nil
+}

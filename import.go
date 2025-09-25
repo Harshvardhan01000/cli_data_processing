@@ -69,22 +69,35 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 		}
 		rowNumber++
 
-		data := ToolStatusRow{
-			ToolID:       safeGet(row, 2),  // Tool column (100090, 100091, etc.)
-			Status2:      safeGet(row, 4),  // STA_CHECKED_IN
-			CreationDate: safeGet(row, 5),  // Date column
-			Status1:      safeGet(row, 14), // Ready for production
-			S1:           safeGet(row, 15), // N
-			S2:           safeGet(row, 22), // V
-			S3:           safeGet(row, 23), // W
-			S4:           safeGet(row, 24),
+		productionOrderID := safeGet(row, 0)
+		creationDateStr := safeGet(row, 3)
+		statusRaw := safeGet(row, 4)
+		operatorName := safeGet(row, 5)
+		pressDateStr := safeGet(row, 8)
+		toolReadyDateStr := safeGet(row, 9)
+		pressName := safeGet(row, 11)
+		sheetName := safeGet(row, 12)
+
+		sheetID, err := getSheetID(db, sheetName)
+		if err != nil {
+			log.Printf("❌ Row %d finding sheet failed (ToolID %s): %v\n", rowNumber, productionOrderID, err)
 		}
 
-		err = InsertToolHistoryRecord(db, data.ToolID, data.Status1, data.Status2, data.CreationDate, data.S1, data.S2, data.S3, data.S4)
+		err = insertProductionOrder(
+			db,
+			productionOrderID,
+			creationDateStr,
+			statusRaw,
+			operatorName,
+			pressDateStr,
+			toolReadyDateStr,
+			pressName,
+			sheetID,
+		)
 		if err != nil {
-			log.Printf("❌ Row %d insert failed (ToolID %s): %v\n", rowNumber, data.ToolID, err)
+			log.Printf("❌ Row %d insert failed (ToolID %s): %v\n", rowNumber, productionOrderID, err)
 		} else {
-			log.Printf("✅ Row %d inserted: ToolID %s\n", rowNumber, data.ToolID)
+			log.Printf("✅ Row %d inserted: ToolID %s\n", rowNumber, productionOrderID)
 		}
 		fmt.Println("Scan completed for row:", rowNumber)
 	}
