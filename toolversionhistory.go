@@ -141,19 +141,22 @@ func tool_version_history(db *sql.DB, tool_version, production_order, creation_d
 
 	var newStatus string
 	var po_id int
+	// 1. ProductionRun condition
 	if machine_meter != "" && production_order != "" {
 		newStatus = "ProductionRun"
 		po_id, _ = getProdOrder(db, production_order)
-	} else if storage_name != "" {
+		// 2. CheckIn condition when status is empty
+	} else if status == "" && storage_name != "" {
 		newStatus = "CheckIn"
-	} else {
-		var ok bool
-		newStatus, ok = statusMapping[status]
-		if !ok {
-			return fmt.Errorf("status is not in mapping error")
-		}
-	}
 
+		// 3. Normal status mapping
+	} else {
+		mapped, ok := statusMapping[status]
+		if !ok {
+			return fmt.Errorf("status '%s' is not valid or not in mapping", status)
+		}
+		newStatus = mapped
+	}
 	tv_id, err := getToolVersion(db, tool_version)
 
 	if err != nil {
@@ -221,7 +224,8 @@ func tool_version_history(db *sql.DB, tool_version, production_order, creation_d
 		if err != nil {
 			return fmt.Errorf("failed to insert into tools_archive: %w", err)
 		}
-	} else if newStatus == "ProductionRun" {
+	}
+	if newStatus == "ProductionRun" {
 		_, err = db.Exec(`
 			    INSERT INTO tools_productionruns (
 				tool_id,

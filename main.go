@@ -24,7 +24,7 @@ func main() {
 	excelPath := filepath.Join(
 		"/home", "harshvardhan", "Desktop",
 		"CCLCHA Import v2",
-		"ToolImages_Dies_v1.csv",
+		"ToolVersionHistory_filteredECS v1.csv",
 	)
 	ReadCSVData(db, excelPath)
 }

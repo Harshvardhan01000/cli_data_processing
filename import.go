@@ -70,7 +70,7 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 	reader := csv.NewReader(file)
 
 	rowNumber := 1
-	var errorRows [][]string
+	// var errorRows [][]string
 
 	for {
 		row, err := reader.Read()
@@ -80,26 +80,24 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 			}
 			return fmt.Errorf("error reading CSV row %d: %w", rowNumber, err)
 		}
-		toolimage := safeGet(row, "U")
-		color := safeGet(row, "AT")
-		tool_id, err := getToolImageId(db, toolimage)
-		fmt.Println(toolimage, color, tool_id)
-		if err != nil {
-			fmt.Println("error finding toolimge", toolimage)
-		}
-		_, err = db.Exec(`update sheet_toolimages set sheet_toolimages_color = ? where sti_toolimage_id = ?`, color, tool_id)
-		if err != nil {
-			fmt.Println("error updating toolimge", toolimage)
-		}
-		fmt.Println("done for", color, toolimage)
-	}
+		tool_version := safeGet(row, "C")
+		creation_date := safeGet(row, "F")
+		production_order := safeGet(row, "L")
+		machine_meter := safeGet(row, "M")
+		status := safeGet(row, "O")
+		storage_name := safeGet(row, "P")
+		s1 := safeGet(row, "X")
+		s2 := safeGet(row, "Y")
+		s3 := safeGet(row, "Z")
+		oparator := safeGet(row, "AB")
 
-	if len(errorRows) > 0 {
-		err = writeErrorCSV("errors.csv", errorRows)
+		err = tool_version_history(db, tool_version, production_order, creation_date, machine_meter, status, storage_name, s1, s2, s3, oparator)
 		if err != nil {
-			return fmt.Errorf("failed writing error CSV: %w", err)
+			fmt.Printf("%s ::: %s ::: Error ::: %v\n", tool_version, status, err)
+			continue
+		} else {
+			fmt.Printf("%s updated with flying colours id : %s\n", tool_version, oparator)
 		}
-		fmt.Printf("Errors written to errors.csv (%d rows)\n", len(errorRows))
 	}
 
 	return nil
@@ -109,6 +107,7 @@ func safeGet(row []string, idx interface{}) string {
 	var i int
 
 	switch v := idx.(type) {
+
 	case int:
 		i = v
 
@@ -128,10 +127,19 @@ func safeGet(row []string, idx interface{}) string {
 		return ""
 	}
 
-	if i >= 0 && i < len(row) {
-		return row[i]
+	if i < 0 || i >= len(row) {
+		return ""
 	}
-	return ""
+
+	// ---- SANITIZE VALUE ----
+	val := strings.TrimSpace(row[i])
+	val = strings.ReplaceAll(val, "\u00A0", "")
+
+	if val == "NULL" {
+		return ""
+	}
+
+	return val
 }
 
 func colToIndex(s string) int {
