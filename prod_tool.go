@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	"strconv"
 
 	_ "github.com/go-sql-driver/mysql"
 )
@@ -16,9 +15,17 @@ func insertProductionOrderTool(
 	externalToolID string,
 ) error {
 	var toolImageID, toolID string
-	productionOrderID, err := strconv.Atoi(externalProductionOrderID)
-	if err != nil {
-		fmt.Printf("error convering id: %v", err)
+	var productionOrderID int
+	err := db.QueryRow(`
+		SELECT id FROM production_orders
+		WHERE old_inter_id = ?
+		LIMIT 1
+	`, externalProductionOrderID).Scan(&productionOrderID)
+	if err == sql.ErrNoRows {
+		log.Printf("⚠️ No production_order found for external ID: %s\n", externalProductionOrderID)
+		return nil
+	} else if err != nil {
+		return fmt.Errorf("failed to query production_orders: %w", err)
 	}
 
 	err = db.QueryRow(`SELECT id FROM toolimages WHERE toolimage_id = ? LIMIT 1`, externalToolImageID).Scan(&toolImageID)

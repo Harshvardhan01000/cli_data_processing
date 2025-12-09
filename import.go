@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 )
 
@@ -71,7 +70,7 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 	reader := csv.NewReader(file)
 
 	rowNumber := 1
-	// var errorRows [][]string
+	var errorRows [][]string
 
 	for {
 		row, err := reader.Read()
@@ -81,40 +80,27 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 			}
 			return fmt.Errorf("error reading CSV row %d: %w", rowNumber, err)
 		}
-		productionOrderID := safeGet(row, "A")
-		externalToolImageID := safeGet(row, "H")
-		sheetPosition := safeGet(row, "I")
-		colorName := safeGet(row, "J")
-
-		pos, err := strconv.Atoi(sheetPosition)
+		toolimage := safeGet(row, "U")
+		color := safeGet(row, "AT")
+		tool_id, err := getToolImageId(db, toolimage)
+		fmt.Println(toolimage, color, tool_id)
 		if err != nil {
-			fmt.Printf("error convering sheetPosition: %v", err)
+			fmt.Println("error finding toolimge", toolimage)
 		}
-
-		err = insertProductionOrderToolImage(
-			db,
-			productionOrderID,
-			externalToolImageID,
-			pos,
-			colorName,
-		)
-
+		_, err = db.Exec(`update sheet_toolimages set sheet_toolimages_color = ? where sti_toolimage_id = ?`, color, tool_id)
 		if err != nil {
-			// errorRows = append(errorRows, append(row, fmt.Sprintf("erro getting sheet_tool record %v", err)))
-			fmt.Printf("error getting log id %v\n", err)
-			continue
-		} else {
-			fmt.Printf("%s updated with flying colours id : %s\n", productionOrderID, externalToolImageID)
+			fmt.Println("error updating toolimge", toolimage)
 		}
+		fmt.Println("done for", color, toolimage)
 	}
 
-	// if len(errorRows) > 0 {
-	// 	err = writeErrorCSV("errors.csv", errorRows)
-	// 	if err != nil {
-	// 		return fmt.Errorf("failed writing error CSV: %w", err)
-	// 	}
-	// 	fmt.Printf("Errors written to errors.csv (%d rows)\n", len(errorRows))
-	// }
+	if len(errorRows) > 0 {
+		err = writeErrorCSV("errors.csv", errorRows)
+		if err != nil {
+			return fmt.Errorf("failed writing error CSV: %w", err)
+		}
+		fmt.Printf("Errors written to errors.csv (%d rows)\n", len(errorRows))
+	}
 
 	return nil
 }
