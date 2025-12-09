@@ -6,10 +6,10 @@ import (
 	"strings"
 )
 
-func createToolVersion(db *sql.DB, data VersionData, operatorID, toolID int64) error {
+func createToolVersion(db *sql.DB, data VersionData, operatorID, toolID int64) (int64, error) {
 	parsedDate, err := parseDatetime(data.CreationDate)
 	if err != nil {
-		return fmt.Errorf("failed to parse creation date: %w", err)
+		return 0, fmt.Errorf("failed to parse creation date: %w", err)
 	}
 
 	parts := strings.Split(data.Version, "_")
@@ -20,7 +20,7 @@ func createToolVersion(db *sql.DB, data VersionData, operatorID, toolID int64) e
 
 	tx, err := db.Begin()
 	if err != nil {
-		return fmt.Errorf("failed to start transaction: %w", err)
+		return 0, fmt.Errorf("failed to start transaction: %w", err)
 	}
 
 	defer func() {
@@ -43,13 +43,13 @@ func createToolVersion(db *sql.DB, data VersionData, operatorID, toolID int64) e
 		1,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to insert tool version: %w", err)
+		return 0, fmt.Errorf("failed to insert tool version: %w", err)
 	}
 
 	newToolID, err := res.LastInsertId()
 
 	if err != nil {
-		return fmt.Errorf("failed to get last insert id: %w", err)
+		return 0, fmt.Errorf("failed to get last insert id: %w", err)
 	}
 
 	fmt.Println("inserted record id:", newToolID)
@@ -62,8 +62,8 @@ func createToolVersion(db *sql.DB, data VersionData, operatorID, toolID int64) e
 		operatorID,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to insert tool action log: %w", err)
+		return 0, fmt.Errorf("failed to insert tool action log: %w", err)
 	}
 
-	return nil
+	return newToolID, nil
 }

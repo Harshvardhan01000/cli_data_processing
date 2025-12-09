@@ -17,7 +17,7 @@ func insertProductionOrderToolImage(
 	var productionOrderID int
 	err := db.QueryRow(`
 		SELECT id FROM production_orders
-		WHERE productionorder_id = ?
+		WHERE old_inter_id = ?
 		LIMIT 1
 	`, externalProductionOrderID).Scan(&productionOrderID)
 	if err == sql.ErrNoRows {

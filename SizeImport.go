@@ -3,6 +3,8 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"math"
+	"strconv"
 
 	_ "github.com/go-sql-driver/mysql"
 )
@@ -42,4 +44,30 @@ func insertClientSize(db *sql.DB, clientID, printingMethodID int, sizeXmm, sizeY
 	}
 
 	return res.LastInsertId()
+}
+
+func roundToStep(x float64) float64 {
+	step := 0.125
+	return math.Round(x/step) * step
+}
+
+func findSize(db *sql.DB, printingMethodId int, size string) (int64, error) {
+	f, err := strconv.ParseFloat(size, 64)
+	if err != nil {
+		return 0, nil
+	}
+	newSize := roundToStep(f)
+
+	var existingID int64
+	queryCheck := `
+        SELECT id FROM client_size
+        WHERE printing_method_id = ? AND size_y_inch = ?
+        LIMIT 1
+	    `
+	err = db.QueryRow(queryCheck, printingMethodId, newSize).Scan(&existingID)
+	if err != nil {
+		return 0, err
+	}
+
+	return existingID, nil
 }

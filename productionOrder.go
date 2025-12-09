@@ -3,19 +3,23 @@ package main
 import (
 	"database/sql"
 	"fmt"
-	_ "github.com/go-sql-driver/mysql"
 	"log"
+	"strconv"
+
+	_ "github.com/go-sql-driver/mysql"
 )
 
 var statusMap = map[string]string{
-	"STA_WAITING_FOR_PREPARATION": "Created",
-	"STA_WAITING_FOR_PLANNING":    "Created",
-	"STA_ARCHIVED":                "Finished",
-	"STA_DELETED":                 "Deleted",
+	// "STA_WAITING_FOR_PREPARATION": "Created",
+	// "STA_WAITING_FOR_PLANNING":    "Created",
+	"STA_ARCHIVED": "Finished",
+	// "STA_DELETED":                 "Deleted",
+	// "STA_HASH_CREATED":            "Created",
 }
 
 func insertProductionOrder(
 	db *sql.DB,
+	Id string,
 	productionOrderID string,
 	creationDateStr string,
 	statusRaw string,
@@ -24,6 +28,7 @@ func insertProductionOrder(
 	toolReadyDateStr string,
 	pressName string,
 	sheetID int64,
+	runningMeter string,
 ) error {
 	clientID := "1"
 	status, ok := statusMap[statusRaw]
@@ -83,13 +88,17 @@ func insertProductionOrder(
 	} else if err != nil {
 		return fmt.Errorf("failed to lookup operator: %w", err)
 	}
+	ID, err := strconv.Atoi(Id)
+	if err != nil {
+		return fmt.Errorf("error convering id: %w", err)
+	}
 
 	// --- Insert production order ---
 	prod_res, err := db.Exec(`
 		INSERT INTO production_orders (
+			old_inter_id,
 			productionorder_id,
 			productionorder_client,
-			productionorder_running_meter,
 			productionorder_press_date,
 			productionorder_toolready_date,
 			productionorder_status,
@@ -97,11 +106,12 @@ func insertProductionOrder(
 			productionorder_update_datetime,
 			productionorder_operator,
 			productionorder_press,
-			productionorder_sheet_id
-		) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?)`,
+			productionorder_sheet_id,
+			productionorder_running_meter
+		) VALUES (?,?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?)`,
+		ID,
 		productionOrderID,
 		clientID,
-		"",
 		pressDate,
 		toolReadyDate,
 		status,
@@ -109,6 +119,7 @@ func insertProductionOrder(
 		operatorID,
 		pressID,
 		sheetID,
+		runningMeter,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to insert production_order: %w", err)
@@ -136,4 +147,13 @@ func insertProductionOrder(
 
 	log.Printf("✅ Inserted production_order %s", productionOrderID)
 	return nil
+}
+
+func getProdOrder(db *sql.DB, prod_id string) (int, error) {
+	var prod_order_id int
+	err := db.QueryRow(`SELECT id FROM production_orders WHERE productionorder_id = ?`, prod_id).Scan(&prod_order_id)
+	if err != nil {
+		return 0, err
+	}
+	return prod_order_id, nil
 }

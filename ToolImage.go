@@ -18,41 +18,85 @@ func parseDatetime(dateStr string) (string, error) {
 }
 
 func insertToolImage(db *sql.DB, row RowData, printingID, materialID, sizeID int) (int64, error) {
+	fmt.Println(row.CreationDate)
 	parsedDate, err := parseDatetime(row.CreationDate)
 	if err != nil {
 		return 0, fmt.Errorf("invalid date: %v", err)
 	}
 
 	query := `
-INSERT INTO toolimages (
-    toolimage_client,
-    toolimage_id,
-    material,
-    toolimage_size,
-    toolimage_creator,
-    toolimage_printingmethod,
-    current_datetime,
-    change_datetime,
-    toolimage_RIPSet_Name
-)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-`
+	INSERT INTO toolimages (
+toolimage_id,
+toolimage_client,
+material,
+toolimage_size,
+toolimage_creator,
+toolimage_width,
+toolimage_printingmethod,
+toolimage_active,
+current_datetime,
+change_datetime,
+toolimage_T1,
+toolimage_T2,
+toolimage_RIPSet_Name,
+toolimage_RIP_Resolution,
+toolimage_RIP_PlateDGC,
+toolimage_RIP_PressDGC,
+toolimage_RIP_OutputFormat,
+toolimage_RIP_Mirrored,
+toolimage_RIP_Invert,
+toolimage_RIP_Printing_Conditions,
+toolimage_colourusage_pct,
+toolimage_RIP_Distortion_x,
+toolimage_RIP_Distortion_y
+	)
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'From file','From file')
+	`
 
 	res, err := db.Exec(
 		query,
-		"1",
 		row.Tool,
+		1,
 		materialID,
 		sizeID,
-		"1",
+		34,
+		row.ToolSize,
 		printingID,
+		"Yes",
 		parsedDate,
 		parsedDate,
+		row.Toolimage_T1,
+		row.Toolimage_T2,
 		row.ToolImageRIPSetName,
+		row.ToolImageRIPResolution,
+		row.ToolImageRIPPlateDGC,
+		row.ToolImageRIPPressDGC,
+		row.ToolImageRIPOutputFormat,
+		row.ToolImageRIPMirrored,
+		row.ToolImageRIPInvert,
+		row.ToolImageRIPPrintingCondition,
+		row.ColorUsage,
 	)
 
 	if err != nil {
 		return 0, fmt.Errorf("insert failed: %v", err)
+	}
+
+	toolimage_id, err := res.LastInsertId()
+
+	insertQuery := `
+	INSERT INTO toolimage_actions 
+	(tool_image_id, action, type, creation_date, operator_id, note) 
+	VALUES (?, 'Tool Created', 'info', ?, 1, 'Tool is created')
+	`
+
+	_, err = db.Exec(
+		insertQuery,
+		toolimage_id,
+		parsedDate,
+	)
+	if err != nil {
+		return 0, fmt.Errorf("failed to insert into toolimage_actions: %w", err)
 	}
 
 	return res.LastInsertId()
@@ -94,22 +138,11 @@ func updateToolImage(
 	return res.RowsAffected()
 }
 
-func toolimageLog(db *sql.DB, row RowData) error {
-	parsedDate, err := parseDatetime(row.CreationDate)
+func toolimageLog(db *sql.DB, CreationDate string, toolID int64) error {
+	parsedDate, err := parseDatetime(CreationDate)
 	if err != nil {
 		return fmt.Errorf("invalid date: %v", err)
 	}
-
-	var toolImageID int64
-
-	err = db.QueryRow(`SELECT id FROM toolimages WHERE toolimage_id = ?`, row.Tool).Scan(&toolImageID)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return fmt.Errorf("no toolimage found with toolimage_id %v", row.Tool)
-		}
-		return fmt.Errorf("failed to query toolimage_id: %w", err)
-	}
-
 	insertQuery := `
 INSERT INTO toolimage_actions 
     (tool_image_id, action, type, creation_date, operator_id, note) 
@@ -118,7 +151,7 @@ VALUES (?, 'Tool Created', 'info', ?, 1, 'Tool is created')
 
 	_, err = db.Exec(
 		insertQuery,
-		toolImageID,
+		toolID,
 		parsedDate,
 	)
 	if err != nil {
