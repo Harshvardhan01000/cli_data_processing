@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 )
 
@@ -70,7 +71,6 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 	reader := csv.NewReader(file)
 
 	rowNumber := 1
-	// var errorRows [][]string
 
 	for {
 		row, err := reader.Read()
@@ -80,23 +80,75 @@ func ReadCSVData(db *sql.DB, filePath string) error {
 			}
 			return fmt.Errorf("error reading CSV row %d: %w", rowNumber, err)
 		}
-		tool_version := safeGet(row, "C")
-		creation_date := safeGet(row, "F")
-		production_order := safeGet(row, "L")
-		machine_meter := safeGet(row, "M")
-		status := safeGet(row, "O")
-		storage_name := safeGet(row, "P")
-		s1 := safeGet(row, "X")
-		s2 := safeGet(row, "Y")
-		s3 := safeGet(row, "Z")
-		oparator := safeGet(row, "AB")
+		rowNumber++
+		insertData := RowData{
+			Tool:                          safeGet(row, "U"),
+			CreationDate:                  safeGet(row, "I"),
+			Material:                      safeGet(row, "C"),
+			PrintingMethod:                safeGet(row, "E"),
+			ToolImageRIPSetName:           safeGet(row, "AC"),
+			ToolImageRIPMirrored:          safeGet(row, "AE"),
+			ToolImageRIPInvert:            safeGet(row, "AD"),
+			ToolImageRIPOutputFormat:      safeGet(row, "AF"),
+			ToolImageRIPResolution:        safeGet(row, "AG"),
+			ToolImageRIPPlateDGC:          safeGet(row, "AH"),
+			ToolImageRIPPressDGC:          safeGet(row, "AJ"),
+			ToolImageRIPPrintingCondition: safeGet(row, "AS"),
+			SizeYMM:                       safeGet(row, "AM"),
+			SizeXMM:                       safeGet(row, "AN"),
+			SizeYInch:                     safeGet(row, "AP"),
+			SizeXInch:                     safeGet(row, "AO"),
+			Toolimage_T1:                  safeGet(row, "AQ"),
+			Toolimage_T2:                  safeGet(row, "BB"),
+			ColorUsage:                    safeGet(row, "AU"),
+			ToolSize:                      safeGet(row, "AM"),
+		}
+		if insertData.ColorUsage != "" && insertData.ToolImageRIPOutputFormat == "len" {
+			insertData.ToolImageRIPOutputFormat = "lenx"
+		}
 
-		err = tool_version_history(db, tool_version, production_order, creation_date, machine_meter, status, storage_name, s1, s2, s3, oparator)
-		if err != nil {
-			fmt.Printf("%s ::: %s ::: Error ::: %v\n", tool_version, status, err)
-			continue
+		if insertData.Toolimage_T1 != "" {
+			insertData.Toolimage_T1 = GetPressValue(insertData.Toolimage_T1)
+		}
+
+		if insertData.ToolImageRIPInvert == "positive" {
+			insertData.ToolImageRIPInvert = "0"
 		} else {
-			fmt.Printf("%s updated with flying colours id : %s\n", tool_version, oparator)
+			insertData.ToolImageRIPInvert = "1"
+		}
+
+		if insertData.ToolImageRIPMirrored == "wrong" {
+			insertData.ToolImageRIPMirrored = "1"
+		} else {
+			insertData.ToolImageRIPMirrored = "0"
+		}
+
+		fmt.Println("Scan completed for row:", rowNumber)
+		printingID, err := GetOrCreatePrintingMethod(db, insertData.PrintingMethod)
+		if err != nil {
+			fmt.Printf("error getting printing method id %v", err)
+		}
+		materialID, err := GetOrCreateMaterial(db, printingID, insertData.Material)
+		if err != nil {
+			fmt.Printf("error getting material id %v", err)
+			materialID = 0
+		}
+
+		sizeID, err := findSize(db, printingID, insertData.SizeYInch)
+		if err != nil {
+			fmt.Printf("error getting size id %v", err)
+			sizeID = 0
+		}
+		toolID, err := insertToolImage(db, insertData, printingID, materialID, int(sizeID))
+		if err != nil {
+			fmt.Printf("error getting toolID id %v", err)
+		}
+		err = toolimageLog(db, insertData.CreationDate, toolID)
+		if err != nil {
+			fmt.Printf("error getting log id %v", err)
+		} else {
+
+			fmt.Printf("%d inserted with flying colours", toolID)
 		}
 	}
 
@@ -155,25 +207,12 @@ func colToIndex(s string) int {
 	return result - 1
 }
 
-func writeErrorCSV(outputPath string, rows [][]string) error {
-	file, err := os.Create(outputPath)
-	if err != nil {
-		return err
+func GetPressValue(input string) string {
+	re := regexp.MustCompile(`Press:([^|]+)`)
+	match := re.FindStringSubmatch(input)
+
+	if len(match) > 1 {
+		return match[1]
 	}
-	defer file.Close()
-
-	writer := csv.NewWriter(file)
-	defer writer.Flush()
-
-	// Write header
-	writer.Write([]string{"Original Col A", "B", "C", "D", "Error Message"})
-
-	// Write error rows
-	for _, row := range rows {
-		if err := writer.Write(row); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return ""
 }

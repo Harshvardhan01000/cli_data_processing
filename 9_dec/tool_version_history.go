@@ -135,6 +135,10 @@ func safeGet(row []string, idx interface{}) string {
 	val := strings.TrimSpace(row[i])
 	val = strings.ReplaceAll(val, "\u00A0", "")
 
+	if val == "NULL" {
+		return ""
+	}
+
 	return val
 }
 

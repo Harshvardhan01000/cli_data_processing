@@ -174,3 +174,22 @@ func getToolImageId(db *sql.DB, tool string) (int64, error) {
 
 	return toolImageID, nil
 }
+
+func updateMetaToolimage(db *sql.DB, row RowData) {
+
+	insertQuery := `
+INSERT INTO toolimage_actions 
+    (tool_image_id, action, type, creation_date, operator_id, note) 
+VALUES (?, 'Tool Created', 'info', ?, 1, 'Tool is created')
+`
+
+	_, err = db.Exec(
+		insertQuery,
+		toolID,
+		parsedDate,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to insert into toolimage_actions: %w", err)
+	}
+	return nil
+}
