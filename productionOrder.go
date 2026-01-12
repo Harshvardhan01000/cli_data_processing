@@ -96,7 +96,7 @@ func insertProductionOrder(
 	// --- Insert production order ---
 	prod_res, err := db.Exec(`
 		INSERT INTO production_orders (
-			old_inter_id,
+			id,
 			productionorder_id,
 			productionorder_client,
 			productionorder_press_date,

@@ -186,7 +186,7 @@ func tool_version_history(db *sql.DB, tool_version, production_order, creation_d
 	}
 	var res sql.Result
 	if newStatus == "Tool has been assigned" {
-		newStatus = fmt.Sprintf("%s : %s", newStatus, production_order)
+		newStatus = fmt.Sprintf("%s: %s", newStatus, production_order)
 		res, err = db.Exec(`
 		INSERT INTO tools_actions (tool_id, action, type, creation_datetime, operator_id)
 		VALUES (?, ?, ?, ?, ?)

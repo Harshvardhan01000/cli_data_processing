@@ -56,7 +56,8 @@ func findSize(db *sql.DB, printingMethodId int, size string) (int64, error) {
 	if err != nil {
 		return 0, nil
 	}
-	newSize := roundToStep(f)
+	newSize := roundToStep(f + 0.39)
+	// newSize := roundToStep(f)
 
 	var existingID int64
 	queryCheck := `

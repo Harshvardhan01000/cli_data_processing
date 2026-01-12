@@ -126,6 +126,7 @@ func createSheetTool(db *sql.DB, sheetID, toolID int64, color, position string, 
 }
 
 func updatesteetToolColor(db *sql.DB, toolId int64, color string) error {
+	fmt.Println(color, "...............")
 	tx, err := db.Begin()
 	if err != nil {
 		return fmt.Errorf("failed to start transaction: %w", err)
@@ -143,7 +144,7 @@ func updatesteetToolColor(db *sql.DB, toolId int64, color string) error {
 	UPDATE sheet_toolimages
 	SET sheet_toolimages_color = ?
 	WHERE sti_toolimage_id = ?`,
-		toolId, color)
+		color, toolId)
 	if err != nil {
 		return fmt.Errorf("failed to update sheet_toolimages: %w", err)
 	}
@@ -151,26 +152,16 @@ func updatesteetToolColor(db *sql.DB, toolId int64, color string) error {
 }
 
 func getSheetID(db *sql.DB, sheetName string) (int64, error) {
-	tx, err := db.Begin()
-	if err != nil {
-		return 0, fmt.Errorf("failed to start transaction: %w", err)
-	}
-
-	defer func() {
-		if err != nil {
-			tx.Rollback()
-		} else {
-			tx.Commit()
-		}
-	}()
-
 	var sheetID int64
-	err = tx.QueryRow(`
+	err := db.QueryRow(`
 		SELECT id 
 		FROM sheets 
-		WHERE sheet_name = ?`, sheetName).Scan(&sheetID)
+		WHERE sheet_name = ?`,
+		sheetName,
+	).Scan(&sheetID)
+
 	if err != nil {
-		return 0, fmt.Errorf("failed to find a sheet: %w", err)
+		return 0, fmt.Errorf("failed to find sheet: %w", err)
 	}
 
 	return sheetID, nil
