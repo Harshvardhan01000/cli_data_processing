@@ -1,0 +1,54 @@
+package main
+
+import (
+	"encoding/csv"
+	"fmt"
+	"log"
+	"os"
+)
+
+func main() {
+	inputFile, err := os.Open("/home/harshvardhan/Documents/CCLHOL/CCLHOL/CCLHOL Production orders.csv")
+	if err != nil {
+		log.Fatalf("Unable to open input CSV: %v", err)
+	}
+	defer inputFile.Close()
+
+	reader := csv.NewReader(inputFile)
+
+	lastRecordMap := make(map[string][]string)
+
+	records, err := reader.ReadAll()
+	if err != nil {
+		log.Fatalf("Unable to read CSV: %v", err)
+	}
+
+	for _, record := range records {
+		if len(record) < 2 {
+			continue // skip if row doesn't have column B
+		}
+		key := record[1]            // Column B value
+		lastRecordMap[key] = record // overwrite, so only the last one remains
+	}
+
+	// Create output CSV
+	outputFile, err := os.Create("output.csv")
+	if err != nil {
+		log.Fatalf("Unable to create output CSV: %v", err)
+	}
+	defer outputFile.Close()
+	writer := csv.NewWriter(outputFile)
+	defer writer.Flush()
+
+	// Write header if needed (optional)
+	// writer.Write([]string{"ColA","ColB","ColC","ColD","ColE"})
+
+	// Write only the last records
+	for _, record := range lastRecordMap {
+		if err := writer.Write(record); err != nil {
+			log.Fatalf("Unable to write record: %v", err)
+		}
+	}
+
+	fmt.Println("CSV created with last records per column B!")
+}
